@@ -1,69 +1,89 @@
 <!DOCTYPE html>
+<html lang="zh-Hant">
 <head>
-<!-- 🔒 子網站防盜連與嚴格單次密碼保護代碼（貼在 <head> 標籤內的最上方） -->
-<script>
-  (function() {
-    // 1. 設定直接開啟子網站時的解鎖密碼
-    const SECRET_PASSWORD = "123123123"; 
-    
-    // 2. 清除任何舊有的瀏覽器快取解鎖紀錄，確保重開必重新驗證
-    try {
-      sessionStorage.removeItem("aquaparty_unlocked");
-      localStorage.removeItem("aquaparty_unlocked");
-    } catch (e) {}
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AQUA BARK 海櫞 | Super TV Charades (/aquaparty07)</title>
 
-    // 3. 檢查是否為透過母網站 (aqua-bark.com) 嵌入開啟
-    const isFromParent = (window.self !== window.top) && document.referrer.includes("aqua-bark.com");
-    
-    // 4. 改用純記憶體變數（關閉分頁、重開分頁、重新整理都會自動歸零為 false）
-    let isUnlockedInMemory = false;
+  <!-- 🔒 子網站防盜連與全平台密碼保護（貼在 <head> 內） -->
+  <style>
+    #aqua-auth-gate {
+      position: fixed; inset: 0; z-index: 999999;
+      background: #040D1A; color: #F8FAFC;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; font-family: sans-serif;
+    }
+    #aqua-auth-gate input {
+      width: 100%; max-width: 280px; padding: 12px 16px; margin: 16px 0 12px;
+      border-radius: 12px; border: 1px solid #D4AF37; background: #07172E;
+      color: #fff; font-size: 16px; text-align: center; outline: none;
+    }
+    #aqua-auth-gate button {
+      width: 100%; max-width: 280px; padding: 12px; border-radius: 12px;
+      border: none; background: linear-gradient(135deg, #F3E5AB, #D4AF37);
+      color: #051124; font-weight: bold; font-size: 15px; cursor: pointer;
+    }
+  </style>
+  <script>
+    (function() {
+      const SECRET_PASSWORD = "123123123";
+      const isFromParent = (window.self !== window.top) && document.referrer.includes("aqua-bark.com");
+      let isUnlocked = false;
 
-    function enforceVerification() {
-      if (isFromParent || isUnlockedInMemory) return;
+      function showGate() {
+        if (isFromParent || isUnlocked) return;
+        if (document.getElementById("aqua-auth-gate")) return;
 
-      // 立刻隱藏網頁內容防止偷看
-      document.documentElement.style.display = "none";
+        const gate = document.createElement("div");
+        gate.id = "aqua-auth-gate";
+        gate.innerHTML = `
+          <div style="color:#D4AF37; font-size:13px; letter-spacing:2px; margin-bottom:8px;">AQUA BARK NFC</div>
+          <h2 style="font-size:18px; margin:0; text-align:center;">🔒 此為 NFC 專屬互動內容</h2>
+          <p style="font-size:13px; color:#94A3B8; margin:6px 0 0;">請輸入存取密碼以繼續</p>
+          <input type="password" id="aqua-pwd-input" placeholder="請輸入密碼" inputmode="numeric" />
+          <button id="aqua-pwd-submit">確認解鎖</button>
+        `;
+        document.documentElement.appendChild(gate);
 
-      const runPrompt = function() {
-        // 避免重複彈出視窗
-        if (isUnlockedInMemory) return;
-        const userInput = prompt("🔒 此為 NFC 專屬互動內容，請輸入存取密碼：");
-        if (userInput === SECRET_PASSWORD) {
-          isUnlockedInMemory = true;
-          document.documentElement.style.display = "block";
-        } else {
-          alert("密碼錯誤，將為您導向官方網站。");
-          window.location.replace("https://aqua-bark.com/");
+        const input = document.getElementById("aqua-pwd-input");
+        const btn = document.getElementById("aqua-pwd-submit");
+
+        function verify() {
+          if (input.value === SECRET_PASSWORD) {
+            isUnlocked = true;
+            gate.remove();
+          } else {
+            alert("密碼錯誤，將為您導向官方網站。");
+            window.location.replace("https://aqua-bark.com/");
+          }
         }
-      };
+
+        btn.addEventListener("click", verify);
+        input.addEventListener("keydown", function(e) { if (e.key === "Enter") verify(); });
+        setTimeout(() => input.focus(), 100);
+      }
 
       if (document.readyState === "loading") {
-        window.addEventListener("DOMContentLoaded", runPrompt, { once: true });
+        document.addEventListener("DOMContentLoaded", showGate);
       } else {
-        setTimeout(runPrompt, 10);
+        showGate();
       }
-    }
 
-    // 初始載入時立即執行驗證
-    enforceVerification();
+      window.addEventListener("pagehide", function() {
+        isUnlocked = false;
+        showGate();
+      });
 
-    // 5. 當分頁被關閉、隱藏或透過瀏覽器「恢復已關閉的分頁 (bfcache)」重新開啟時，強制重設並重新驗證
-    window.addEventListener("pagehide", function() {
-      isUnlockedInMemory = false;
-      if (!isFromParent) {
-        document.documentElement.style.display = "none";
-      }
-    });
+      window.addEventListener("pageshow", function(e) {
+        if (e.persisted && !isFromParent) {
+          isUnlocked = false;
+          showGate();
+        }
+      });
+    })();
+  </script>
 
-    window.addEventListener("pageshow", function(event) {
-      // event.persisted 為 true 代表從瀏覽器快取恢復分頁（例如手機切換App回來或重開分頁）
-      if (event.persisted && !isFromParent) {
-        isUnlockedInMemory = false;
-        enforceVerification();
-      }
-    });
-  })();
-</script>
+  <!-- 原本的 Tailwind CSS 與 Google Fonts 放這裡 -->
 
 <head>
   <meta charset="UTF-8" />
@@ -1254,7 +1274,6 @@
     });
   </script>
 <!-- 🪄 母網站 NFC 隱形載入與返回覆蓋代碼（貼在 </body> 標籤的正上方） -->
-<script>
   (function() {
     const urlParams = new URLSearchParams(window.location.search);
     const nfcTarget = urlParams.get('nfc');
