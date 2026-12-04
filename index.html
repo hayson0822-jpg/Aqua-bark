@@ -1,36 +1,70 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
-<!-- 🔒 子網站防盜連與密碼保護代碼（貼在 <head> 標籤內的最上方） -->
+<head>
+<!-- 🔒 子網站防盜連與嚴格單次密碼保護代碼（貼在 <head> 標籤內的最上方） -->
 <script>
   (function() {
-    // 1. 設定直接開啟子網站時的解鎖密碼（可自行修改單引號內的文字）
+    // 1. 設定直接開啟子網站時的解鎖密碼
     const SECRET_PASSWORD = "123123123"; 
     
-    // 2. 檢查是否為透過母網站 (aqua-bark.com) 嵌入開啟
+    // 2. 清除任何舊有的瀏覽器快取解鎖紀錄，確保重開必重新驗證
+    try {
+      sessionStorage.removeItem("aquaparty_unlocked");
+      localStorage.removeItem("aquaparty_unlocked");
+    } catch (e) {}
+
+    // 3. 檢查是否為透過母網站 (aqua-bark.com) 嵌入開啟
     const isFromParent = (window.self !== window.top) && document.referrer.includes("aqua-bark.com");
     
-    // 3. 檢查這台裝置是否已經輸入過密碼
-    const isUnlocked = sessionStorage.getItem("aquaparty_unlocked") === "true";
+    // 4. 改用純記憶體變數（關閉分頁、重開分頁、重新整理都會自動歸零為 false）
+    let isUnlockedInMemory = false;
 
-    // 如果不是從母網站進來，且還沒解鎖，就要求輸入密碼
-    if (!isFromParent && !isUnlocked) {
-      // 先隱藏原本網頁內容，防止偷看
+    function enforceVerification() {
+      if (isFromParent || isUnlockedInMemory) return;
+
+      // 立刻隱藏網頁內容防止偷看
       document.documentElement.style.display = "none";
-      
-      window.addEventListener("DOMContentLoaded", function() {
+
+      const runPrompt = function() {
+        // 避免重複彈出視窗
+        if (isUnlockedInMemory) return;
         const userInput = prompt("🔒 此為 NFC 專屬互動內容，請輸入存取密碼：");
         if (userInput === SECRET_PASSWORD) {
-          sessionStorage.setItem("aquaparty_unlocked", "true");
+          isUnlockedInMemory = true;
           document.documentElement.style.display = "block";
         } else {
-          // 密碼錯誤或按取消，直接踢回母網站
           alert("密碼錯誤，將為您導向官方網站。");
           window.location.replace("https://aqua-bark.com/");
         }
-      });
+      };
+
+      if (document.readyState === "loading") {
+        window.addEventListener("DOMContentLoaded", runPrompt, { once: true });
+      } else {
+        setTimeout(runPrompt, 10);
+      }
     }
+
+    // 初始載入時立即執行驗證
+    enforceVerification();
+
+    // 5. 當分頁被關閉、隱藏或透過瀏覽器「恢復已關閉的分頁 (bfcache)」重新開啟時，強制重設並重新驗證
+    window.addEventListener("pagehide", function() {
+      isUnlockedInMemory = false;
+      if (!isFromParent) {
+        document.documentElement.style.display = "none";
+      }
+    });
+
+    window.addEventListener("pageshow", function(event) {
+      // event.persisted 為 true 代表從瀏覽器快取恢復分頁（例如手機切換App回來或重開分頁）
+      if (event.persisted && !isFromParent) {
+        isUnlockedInMemory = false;
+        enforceVerification();
+      }
+    });
   })();
 </script>
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -1223,25 +1257,20 @@
 <!-- 🪄 母網站 NFC 隱形載入與返回覆蓋代碼（貼在 </body> 標籤的正上方） -->
 <script>
   (function() {
-    // 檢查網址是否帶有 NFC 專屬參數 (例如 ?nfc=party03)
     const urlParams = new URLSearchParams(window.location.search);
     const nfcTarget = urlParams.get('nfc');
 
-    // 對應的子網站清單（未來有 party04, 05 可以照格式往下加）
+    // 對應的子網站清單（已補上逗號與單引號）
     const subSites = {
-  'party03': 'https://aquaparty03.vercel.app/',
-  'party07': 'https://你嘅aquaparty07網址/'
-  'party071':https://aquabark.vercel.app/'
-};
+      'party03': 'https://aquaparty03.vercel.app/',
+      'party07': 'https://你嘅aquaparty07網址/',
+      'party071': 'https://aquabark.vercel.app/'
+    };
 
     if (nfcTarget && subSites[nfcTarget]) {
-      // 1. 立刻把網址列洗乾淨，變回純粹的 https://aqua-bark.com/，讓他人無法複製子網站連結
       window.history.replaceState({ page: 'home' }, '', '/');
-
-      // 2. 接著推入一個虛擬歷史紀錄，這樣使用者按手機「返回鍵」時，會觸發返回母網站而不是離開網頁
       window.history.pushState({ page: 'nfc-subsite' }, '', '/');
 
-      // 3. 建立一個滿版透明無邊框的視窗，把子網站蓋在母網站上面
       const iframe = document.createElement('iframe');
       iframe.id = 'nfc-overlay-frame';
       iframe.src = subSites[nfcTarget];
@@ -1249,14 +1278,11 @@
       iframe.allow = 'autoplay; fullscreen; accelerometer; gyroscope';
       
       document.body.appendChild(iframe);
-      // 鎖定母網站背景滾動，避免雙重卷軸
       document.body.style.overflow = 'hidden';
 
-      // 4. 監聽手機/瀏覽器的「返回」動作
-      window.addEventListener('popstate', function(event) {
+      window.addEventListener('popstate', function() {
         const frame = document.getElementById('nfc-overlay-frame');
         if (frame) {
-          // 移除子網站覆蓋層，立刻露出底下的母網站
           frame.remove();
           document.body.style.overflow = '';
         }
@@ -1264,4 +1290,3 @@
     }
   })();
 </script>
-  </html>
