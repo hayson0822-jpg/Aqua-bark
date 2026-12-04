@@ -1273,39 +1273,45 @@
       selectDifficulty('easy');
     });
   </script>
-<!-- 🪄 母網站 NFC 隱形載入與返回覆蓋代碼（貼在 </body> 標籤的正上方） -->
+  <!-- 🪄 母網站 NFC 隱形載入與返回覆蓋代碼（貼在母網站 aqua-bark.com 的 </body> 正上方） -->
+<script>
   (function() {
     const urlParams = new URLSearchParams(window.location.search);
     const nfcTarget = urlParams.get('nfc');
 
-    // 對應的子網站清單（已補上逗號與單引號）
+    // ⚠️ 務必填入實際已部署的 HTTPS 網址
     const subSites = {
       'party03': 'https://aquaparty03.vercel.app/',
-      'party07': 'https://你嘅aquaparty07網址/',
+      'party07': 'https://你的真實aquaparty07網址.vercel.app/',
       'party071': 'https://aquabark.vercel.app/'
     };
 
     if (nfcTarget && subSites[nfcTarget]) {
+      // 隱藏網址列 ?nfc=xxx 參數並建立返回歷史紀錄
       window.history.replaceState({ page: 'home' }, '', '/');
       window.history.pushState({ page: 'nfc-subsite' }, '', '/');
 
       const iframe = document.createElement('iframe');
       iframe.id = 'nfc-overlay-frame';
       iframe.src = subSites[nfcTarget];
-      iframe.style.cssText = 'position:fixed; top:0; left:0; width:100vw; height:100vh; border:none; z-index:999999; background:#000;';
+      iframe.style.cssText = 'position:fixed; inset:0; width:100vw; height:100dvh; border:none; z-index:999999; background:#040D1A;';
       iframe.allow = 'autoplay; fullscreen; accelerometer; gyroscope';
       
       document.body.appendChild(iframe);
+      document.documentElement.style.overflow = 'hidden';
       document.body.style.overflow = 'hidden';
 
+      // 按手機返回鍵時移除覆蓋層，回到母網站
       window.addEventListener('popstate', function() {
         const frame = document.getElementById('nfc-overlay-frame');
         if (frame) {
           frame.remove();
+          document.documentElement.style.overflow = '';
           document.body.style.overflow = '';
         }
       });
     }
   })();
 </script>
+
 </body>
