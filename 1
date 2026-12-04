@@ -32,3 +32,49 @@
     }
   })();
 </script>
+
+
+
+
+<script>
+  (function() {
+    // 檢查網址是否帶有 NFC 專屬參數 (例如 ?nfc=party03)
+    const urlParams = new URLSearchParams(window.location.search);
+    const nfcTarget = urlParams.get('nfc');
+
+    // 對應的子網站清單（未來有 party04, 05 可以照格式往下加）
+    const subSites = {
+      'party03': 'https://aquaparty03.vercel.app/'
+    };
+
+    if (nfcTarget && subSites[nfcTarget]) {
+      // 1. 立刻把網址列洗乾淨，變回純粹的 https://aqua-bark.com/，讓他人無法複製子網站連結
+      window.history.replaceState({ page: 'home' }, '', '/');
+
+      // 2. 接著推入一個虛擬歷史紀錄，這樣使用者按手機「返回鍵」時，會觸發返回母網站而不是離開網頁
+      window.history.pushState({ page: 'nfc-subsite' }, '', '/');
+
+      // 3. 建立一個滿版透明無邊框的視窗，把子網站蓋在母網站上面
+      const iframe = document.createElement('iframe');
+      iframe.id = 'nfc-overlay-frame';
+      iframe.src = subSites[nfcTarget];
+      iframe.style.cssText = 'position:fixed; top:0; left:0; width:100vw; height:100vh; border:none; z-index:999999; background:#000;';
+      iframe.allow = 'autoplay; fullscreen; accelerometer; gyroscope';
+      
+      document.body.appendChild(iframe);
+      // 鎖定母網站背景滾動，避免雙重卷軸
+      document.body.style.overflow = 'hidden';
+
+      // 4. 監聽手機/瀏覽器的「返回」動作
+      window.addEventListener('popstate', function(event) {
+        const frame = document.getElementById('nfc-overlay-frame');
+        if (frame) {
+          // 移除子網站覆蓋層，立刻露出底下的母網站
+          frame.remove();
+          document.body.style.overflow = '';
+        }
+      });
+    }
+  })();
+</script>
+</html>
