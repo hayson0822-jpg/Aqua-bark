@@ -2,7 +2,7 @@
 <script>
   (function() {
     // 1. 設定直接開啟子網站時的解鎖密碼（可自行修改單引號內的文字）
-    const SECRET_PASSWORD = "8888"; 
+    const SECRET_PASSWORD = "123123123"; 
     
     // 2. 檢查是否為透過母網站 (aqua-bark.com) 嵌入開啟
     const isFromParent = (window.self !== window.top) && document.referrer.includes("aqua-bark.com");
