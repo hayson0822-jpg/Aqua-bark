@@ -1,1 +1,65 @@
-
+const VALID_TOKENS = ["aqua-bark-k9m4-p7x2-v8q5-07"];
+const AUTH_STORAGE_KEY = "aquabark_token";
+function getUrlParam(name) {
+const params = new URLSearchParams(window.location.search);
+return params.get(name);
+}
+function lockAuthGate(clearError = true) {
+try {
+sessionStorage.removeItem(AUTH_STORAGE_KEY);
+localStorage.removeItem(AUTH_STORAGE_KEY);
+} catch (e) {}
+const gate = document.getElementById("authGate");
+const inputDom = document.getElementById("tokenInput");
+const errDom = document.getElementById("authError");
+if (gate) gate.classList.remove("hidden");
+if (inputDom) inputDom.value = "";
+if (errDom && clearError) errDom.classList.add("hidden");
+}
+function stripTokenFromUrl() {
+try {
+const url = new URL(window.location.href);
+if (url.searchParams.has("token")) {
+url.searchParams.delete("token");
+const nextSearch = url.searchParams.toString();
+const nextUrl = url.pathname + (nextSearch ? "?" + nextSearch : "") + url.hash;
+window.history.replaceState({}, document.title, nextUrl);
+}
+} catch (e) {}
+}
+function unlockAuthGate() {
+const gate = document.getElementById("authGate");
+const errDom = document.getElementById("authError");
+if (gate) gate.classList.add("hidden");
+if (errDom) errDom.classList.add("hidden");
+stripTokenFromUrl();
+}
+function checkToken() {
+const inputDom = document.getElementById("tokenInput");
+const errDom = document.getElementById("authError");
+const typedToken = (inputDom && inputDom.value ? inputDom.value : "").trim(); const urlToken = (getUrlParam("token") || "").trim();
+const candidateToken = typedToken || urlToken;
+if (VALID_TOKENS.includes(candidateToken)) {
+unlockAuthGate();
+} else {
+if (errDom) errDom.classList.remove("hidden");
+}
+}
+function initAuth() {
+lockAuthGate(true);
+const urlTk = (getUrlParam("token") || "").trim();
+if (!urlTk) return;
+if (VALID_TOKENS.includes(urlTk)) {
+unlockAuthGate();
+} else {
+const errDom = document.getElementById("authError");
+if (errDom) errDom.classList.remove("hidden");
+}
+}
+window.addEventListener("pageshow", (event) => {
+if (event.persisted) {
+initAuth();
+}
+});
+window.addEventListener("pagehide", () => lockAuthGate(true));
+window.addEventListener("beforeunload", () => lockAuthGate(true));
