@@ -1217,5 +1217,64 @@
       selectDifficulty('easy');
     });
   </script>
+  <!-- 🪄 母網站 NFC 隱形載入與離開／重返自動關閉覆蓋層代碼（貼在母網站 </body> 正上方） -->
+<script>
+  (function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const nfcTarget = urlParams.get('nfc');
+
+    const subSites = {
+      'party03': 'https://aquaparty03.vercel.app/',
+      'party07': 'https://aquaparty07.vercel.app/'
+    };
+
+    function closeNfcOverlay() {
+      const frame = document.getElementById('nfc-overlay-frame');
+      if (frame) {
+        frame.remove();
+        document.body.style.overflow = '';
+      }
+    }
+
+    if (nfcTarget && subSites[nfcTarget]) {
+      // 1. 清洗網址列為純粹的根目錄
+      window.history.replaceState({ page: 'home' }, '', '/');
+
+      // 2. 推入虛擬歷史紀錄，攔截手機返回鍵
+      window.history.pushState({ page: 'nfc-subsite' }, '', '/');
+
+      // 3. 建立滿版覆蓋視窗
+      const iframe = document.createElement('iframe');
+      iframe.id = 'nfc-overlay-frame';
+      iframe.src = subSites[nfcTarget];
+      iframe.style.cssText = 'position:fixed; top:0; left:0; width:100vw; height:100dvh; border:none; z-index:999999; background:#040D1A;';
+      iframe.allow = 'autoplay; fullscreen; accelerometer; gyroscope';
+
+      document.body.appendChild(iframe);
+      document.body.style.overflow = 'hidden';
+
+      // 4. 監聽手機/瀏覽器「返回鍵」
+      window.addEventListener('popstate', closeNfcOverlay);
+
+      // 5. 監聽子網站傳來的關閉訊號
+      window.addEventListener('message', function(event) {
+        if (event.data && event.data.type === 'CLOSE_NFC_OVERLAY') {
+          closeNfcOverlay();
+        }
+      });
+
+      // 6. 母網站端同步監聽離開與重返：一旦切出再回來，自動收起子網站露出母網站
+      let leftParent = false;
+      document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'hidden') {
+          leftParent = true;
+        } else if (document.visibilityState === 'visible' && leftParent) {
+          closeNfcOverlay();
+        }
+      });
+    }
+  })();
+</script>
+
 </body>
 </html>
