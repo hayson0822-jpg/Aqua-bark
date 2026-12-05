@@ -1,42 +1,59 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
-
-<!-- 🔒 子網站防盜連與密碼保護代碼（貼在 <head> 標籤內的最上方） -->
-<script>
-  (function() {
-    const SECRET_PASSWORD = "123123123"; 
-    
-    // 1. 檢查是否處於 iframe 內，且來源為 aqua-bark.com
-    let isFromParent = false;
-    try {
-      isFromParent = (window.self !== window.top) && (
-        document.referrer.includes("aqua-bark.com") || 
-        window.location.ancestorOrigins?.[0]?.includes("aqua-bark.com")
-      );
-    } catch (e) {
-      isFromParent = (window.self !== window.top);
-    }
-    
-    // 2. 檢查這台裝置是否已經輸入過密碼
-    const isUnlocked = sessionStorage.getItem("aquaparty_unlocked") === "true";
-
-    if (!isFromParent && !isUnlocked) {
-      document.documentElement.style.display = "none";
-      window.addEventListener("DOMContentLoaded", function() {
-        const userInput = prompt("🔒 此為 NFC 專屬互動內容，請輸入存取密碼：");
-        if (userInput === SECRET_PASSWORD) {
-          sessionStorage.setItem("aquaparty_unlocked", "true");
-          document.documentElement.style.display = "block";
-        } else {
-          alert("密碼錯誤，將為您導向官方網站。");
-          window.location.replace("https://www.aqua-bark.com/");
-        }
-      });
-    }
-  })();
-</script>
-
 <head>
+  <!-- 🔒 子網站防盜連與密碼保護代碼（必須置於 <head> 最上方） -->
+  <script>
+    (function() {
+      const SECRET_PASSWORD = "123123123";
+      const PARENT_URL = "https://www.aqua-bark.com/";
+
+      // 1. 檢查是否處於 iframe 內，且來源為 aqua-bark.com
+      let isFromParent = false;
+      try {
+        isFromParent = (window.self !== window.top) && (
+          document.referrer.includes("aqua-bark.com") ||
+          (window.location.ancestorOrigins && window.location.ancestorOrigins[0]?.includes("aqua-bark.com"))
+        );
+      } catch (e) {
+        isFromParent = (window.self !== window.top);
+      }
+
+      // 2. 檢查此裝置本次工作階段是否已解鎖
+      const isUnlocked = sessionStorage.getItem("aquaparty_unlocked") === "true";
+
+      if (!isFromParent && !isUnlocked) {
+        document.documentElement.style.display = "none";
+        window.addEventListener("DOMContentLoaded", function() {
+          const userInput = prompt("🔒 此為 NFC 專屬互動內容，請輸入存取密碼：");
+          if (userInput === SECRET_PASSWORD) {
+            sessionStorage.setItem("aquaparty_unlocked", "true");
+            document.documentElement.style.display = "block";
+          } else {
+            alert("密碼錯誤，將為您導向官方網站。");
+            window.location.replace(PARENT_URL);
+          }
+        });
+      }
+    })();
+
+    // 🧭 統一網頁跳轉與覆蓋層退出控制
+    function returnToOfficialSite(e) {
+      if (e) e.preventDefault();
+      const PARENT_URL = "https://www.aqua-bark.com/";
+
+      if (window.self !== window.top) {
+        // 處於母網站 iframe 覆蓋層內：通知母網站關閉覆蓋層，並觸發返回
+        try {
+          window.parent.postMessage({ type: "CLOSE_NFC_OVERLAY" }, "*");
+        } catch (err) {}
+        window.history.back();
+      } else {
+        // 獨立開啟時直接替換當前網址跳轉，不留返回紀錄
+        window.location.replace(PARENT_URL);
+      }
+    }
+  </script>
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>AQUA BARK 海櫞 | Super TV Charades (/aquaparty07)</title>
@@ -83,7 +100,6 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* 深海藍星輝與水波紋質感（與 /aquaparty01 家族設計保持一致） */
     .aqua-bg-pattern {
       background:
         radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.16) 0%, transparent 55%),
@@ -91,7 +107,6 @@
         linear-gradient(180deg, #040D1A 0%, #07172E 50%, #040D1A 100%);
     }
 
-    /* 玻璃擬態金邊卡片 */
     .glass-gold-card {
       background: linear-gradient(145deg, rgba(14, 37, 68, 0.86), rgba(6, 19, 38, 0.94));
       backdrop-filter: blur(14px);
@@ -100,7 +115,6 @@
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(247, 231, 180, 0.18);
     }
 
-    /* 復古電視機熒幕質感外框 */
     .retro-tv-screen {
       background:
         radial-gradient(circle at 50% 45%, rgba(20, 54, 98, 0.95) 0%, rgba(4, 14, 28, 0.98) 100%);
@@ -110,7 +124,6 @@
         inset 0 0 40px rgba(0, 0, 0, 0.75);
     }
 
-    /* 香檳金漸層按鈕 */
     .btn-champagne {
       background: linear-gradient(135deg, #F3E5AB 0%, #D4AF37 50%, #B08922 100%);
       color: #051124;
@@ -149,11 +162,11 @@
     </svg>
   </div>
 
-  <!-- 置頂導覽列：返回 www.aqua-bark.com + /aquaparty07 標識 + 說明按鈕 + 三語切換 + 音效 -->
+  <!-- 置頂導覽列 -->
   <header class="sticky top-0 z-40 bg-abyss/90 backdrop-blur-md border-b border-gold/25 px-3 py-2.5">
     <div class="max-w-lg mx-auto flex items-center justify-between gap-1.5">
-      <!-- 返回官網按鈕 -->
-      <a href="https://www.aqua-bark.com" target="_blank" rel="noopener noreferrer"
+      <!-- 返回官網按鈕（整合覆蓋層退出與直接跳轉） -->
+      <a href="https://www.aqua-bark.com/" onclick="returnToOfficialSite(event)"
          class="inline-flex items-center gap-1 text-xs text-gold-light hover:text-gold transition px-2.5 py-1.5 rounded-full border border-gold/30 bg-deepsea/80 shrink-0">
         <svg class="w-3.5 h-3.5 text-gold" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/>
@@ -262,12 +275,11 @@
             </button>
           </div>
           <div id="playerInputsContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-44 overflow-y-auto pr-1">
-            <!-- 動態生成 -->
           </div>
         </div>
       </div>
 
-      <!-- 步驟 2：選擇遊戲模式（動作演繹 / 聲音模仿 / 娛樂題 / 生活題 / 成語題） -->
+      <!-- 步驟 2：選擇遊戲模式 -->
       <div class="glass-gold-card rounded-2xl p-4 sm:p-5 space-y-3">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
@@ -308,7 +320,7 @@
         </div>
       </div>
 
-      <!-- 步驟 3：選擇難度（容易 / 中等 / 困難） -->
+      <!-- 步驟 3：選擇難度 -->
       <div class="glass-gold-card rounded-2xl p-4 sm:p-5 space-y-3">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
@@ -357,9 +369,8 @@
         </button>
       </div>
 
-      <!-- 復古大電視主螢幕（題目顯示區 + 防偷看切換） -->
+      <!-- 復古大電視主螢幕 -->
       <div class="retro-tv-screen rounded-3xl p-4 sm:p-5 relative flex flex-col justify-between">
-        <!-- 電視頂部指示燈與防偷看按鈕 -->
         <div class="flex items-center justify-between border-b border-gold/25 pb-2.5">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -372,7 +383,6 @@
           </button>
         </div>
 
-        <!-- 電視中央題目顯示區 -->
         <div class="min-h-[145px] sm:min-h-[165px] flex flex-col items-center justify-center text-center px-2 py-4">
           <span id="promptSubHint" class="text-xs text-gold/80 tracking-wider mb-2">
             【動作演繹提示】
@@ -385,7 +395,6 @@
           </p>
         </div>
 
-        <!-- 電視底部快速換題操作（跳過 / 下一題） -->
         <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-gold/20">
           <button onclick="skipToNextPrompt()"
                   class="py-3 px-3 rounded-xl border border-rose-400/50 bg-rose-950/60 hover:bg-rose-900/70 text-rose-200 font-bold text-xs sm:text-sm active:scale-95 transition flex items-center justify-center gap-1.5">
@@ -401,7 +410,7 @@
         </div>
       </div>
 
-      <!-- 出題者專屬計分板：點擊答對的玩家直接 +1 分（支援扣分修正） -->
+      <!-- 計分板 -->
       <div class="glass-gold-card rounded-2xl p-4 space-y-2.5">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-1.5">
@@ -416,7 +425,6 @@
         </div>
 
         <div id="scoreboardGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-52 overflow-y-auto pr-1">
-          <!-- 動態產生每位玩家的加分卡片 -->
         </div>
       </div>
 
@@ -426,7 +434,6 @@
   <!-- ==================== 說明頁面 Modal ==================== -->
   <div id="guideModal" class="hidden fixed inset-0 z-50 bg-abyss/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
     <div class="glass-gold-card rounded-3xl w-full max-w-lg max-h-[88vh] overflow-y-auto p-5 sm:p-6 space-y-5 border-gold/60 shadow-gold-strong fade-slide-up">
-      <!-- 頂部標題與關閉 -->
       <div class="flex items-center justify-between border-b border-gold/25 pb-3">
         <div class="flex items-center gap-2">
           <span class="text-xl">📺</span>
@@ -440,7 +447,6 @@
         </button>
       </div>
 
-      <!-- 一、基本玩法（3–15 人） -->
       <div class="space-y-2">
         <h3 class="font-bold text-gold text-sm tracking-wider" data-i18n="guideRuleHeading">一、基本玩法（適合 3–15 人）</h3>
         <p class="text-xs sm:text-sm text-slate-200 leading-relaxed" data-i18n="guideRuleBody">
@@ -451,7 +457,6 @@
         </p>
       </div>
 
-      <!-- 二、五大電視頻道模式 -->
       <div class="space-y-2">
         <h3 class="font-bold text-gold text-sm tracking-wider" data-i18n="guideModeHeading">二、五大電視頻道模式</h3>
         <div class="space-y-2 text-xs sm:text-sm">
@@ -478,7 +483,6 @@
         </div>
       </div>
 
-      <!-- 三、三語地域題庫特色 -->
       <div class="space-y-1.5">
         <h3 class="font-bold text-gold text-sm tracking-wider" data-i18n="guideLangHeading">三、三語專屬文化題庫</h3>
         <p class="text-xs sm:text-sm text-slate-300 leading-relaxed" data-i18n="guideLangDesc">
@@ -496,32 +500,29 @@
 
   <!-- 頁尾品牌版權 -->
   <footer class="relative z-10 text-center py-3 px-4 border-t border-gold/15 text-[11px] text-slate-400/80">
-    <p>© 2026 AQUA BARK 海櫞 • <a href="https://www.aqua-bark.com" target="_blank" class="text-gold-light hover:underline">www.aqua-bark.com</a></p>
+    <p>© 2026 AQUA BARK 海櫞 • <a href="https://www.aqua-bark.com/" onclick="returnToOfficialSite(event)" class="text-gold-light hover:underline">www.aqua-bark.com</a></p>
   </footer>
 
-  <!-- ==================== 核心邏輯與 5 模式 × 3 難度 × 1,000 題庫引擎 ==================== -->
+  <!-- ==================== 核心邏輯與題庫引擎 ==================== -->
   <script>
-    // 1. 路徑顯示處理（統一顯示 /aquaparty07）
     (function initRouteDisplay() {
       const path = window.location.pathname;
       const badge = document.getElementById('routeBadge');
       badge.textContent = (path && path.includes('aquaparty07')) ? path : '/aquaparty07';
     })();
 
-    // 2. 全域狀態管理（5 模式 × 3 難度 = 15 組，每組 1,000 題，每模式共 3,000 題）
     const state = {
-      lang: 'tc', // 'tc' (香港) | 'sc' (中國內地) | 'en' (國際)
+      lang: 'tc',
       soundEnabled: true,
       playerCount: 4,
-      players: [], // { name: string, score: number }
-      category: 'action', // 'action' | 'voice' | 'entertainment' | 'life' | 'idiom'
-      difficulty: 'easy', // 'easy' | 'medium' | 'hard'
+      players: [],
+      category: 'action',
+      difficulty: 'easy',
       isMasked: false,
       currentIndex: 0,
-      usedMap: {} // `${lang}_${category}_${difficulty}` -> Set(0..999)
+      usedMap: {}
     };
 
-    // 3. 多語言 UI 字典
     const i18n = {
       tc: {
         backHome: '官網',
@@ -663,22 +664,32 @@
       }
     };
 
-    // 4. Web Audio API 綜藝音效（答對「叮！」聲、跳過音效、按鍵音）
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    // 延遲初始化 AudioContext，避免 iframe 自動播放策略阻擋
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      return audioCtx;
+    }
+
     function playTone(freq, type = 'sine', duration = 0.08, vol = 0.16) {
       if (!state.soundEnabled) return;
       try {
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        if (ctx.state === 'suspended') ctx.resume();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
         osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(vol, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(ctx.destination);
         osc.start();
-        osc.stop(audioCtx.currentTime + duration);
+        osc.stop(ctx.currentTime + duration);
       } catch (e) {}
     }
 
@@ -699,7 +710,6 @@
       if (state.soundEnabled) playTone(660, 'sine', 0.08, 0.15);
     }
 
-    // 5. 語言切換（同步切換香港 / 中國內地 / 國際專屬題庫）
     function setLanguage(lang) {
       state.lang = lang;
       ['tc', 'sc', 'en'].forEach(code => {
@@ -734,7 +744,6 @@
       }
     }
 
-    // 6. 說明彈窗控制
     function openGuideModal() {
       playTone(640, 'sine', 0.07);
       document.getElementById('guideModal').classList.remove('hidden');
@@ -744,7 +753,6 @@
       document.getElementById('guideModal').classList.add('hidden');
     }
 
-    // 7. 玩家人數與名單管理 (3 - 15 人)
     function changePlayerCount(delta) {
       setPlayerCount(state.playerCount + delta);
     }
@@ -817,7 +825,6 @@
       });
     }
 
-    // 8. 頻道模式與難度選擇
     function selectCategory(cat) {
       state.category = cat;
       playTone(580, 'sine', 0.06);
@@ -845,7 +852,6 @@
       });
     }
 
-    // 9. 進入與離開大電視畫面
     function startSuperTV() {
       syncPlayersFromInputs();
       if (state.players.length < 3) return;
@@ -884,7 +890,6 @@
       document.getElementById('promptSubHint').textContent = `【${catLabels[state.category]} • ${diffLabels[state.difficulty]}】`;
     }
 
-    // 10. 抽取新題目（每個模式 3,000 題 = 每個難度 1,000 題不重複）
     function drawNewPrompt() {
       const key = `${state.lang}_${state.category}_${state.difficulty}`;
       if (!state.usedMap[key]) state.usedMap[key] = new Set();
@@ -940,7 +945,6 @@
       }
     }
 
-    // 11. 計分板邏輯（答對由出題者點擊該玩家加分，並自動切換下一題）
     function renderScoreboard() {
       const grid = document.getElementById('scoreboardGrid');
       grid.innerHTML = '';
@@ -956,7 +960,6 @@
             : 'border-gold/30 bg-deepsea/80'
         }`;
 
-        // 頂部：名字與分數
         const topRow = document.createElement('div');
         topRow.className = 'flex items-center justify-between gap-1';
 
@@ -971,7 +974,6 @@
         topRow.appendChild(nameSpan);
         topRow.appendChild(scoreSpan);
 
-        // 底部：+1 分主按鈕（自動下一題） & -1 修正按鈕
         const btnRow = document.createElement('div');
         btnRow.className = 'flex items-center gap-1.5';
 
@@ -999,7 +1001,7 @@
       playDingSound();
       if (navigator.vibrate) navigator.vibrate([50, 30, 80]);
       renderScoreboard();
-      drawNewPrompt(); // 答對加分後自動切換至下一題
+      drawNewPrompt();
     }
 
     function deductPoint(playerIdx) {
@@ -1016,11 +1018,6 @@
       renderScoreboard();
     }
 
-    // 12. 龐大三語地域題庫引擎
-    // - 繁體中文 (tc)：香港地道文化、港產片、茶餐廳、廣東話俗語
-    // - 簡體中文 (sc)：中國內地熱門影視綜藝、國民美食、網絡熱詞、成語
-    // - 英文 (en)：國際電影、全球流行文化、日常動作、英文片語
-    // 確保 5 模式 × 3 難度 = 15 組，每組均可生成 1,000 個獨特不重複詞條（每模式共 3,000 題）
     const localizedCoreSeeds = {
       tc: {
         action: {
@@ -1105,7 +1102,6 @@
       }
     };
 
-    // 組合擴充矩陣：將核心精選詞庫與地域生活／情境／組合詞彙無縫擴充至每組精準 1,000 題（每模式 3,000 題）
     const expansionIngredients = {
       tc: {
         action: {
@@ -1190,7 +1186,6 @@
       }
     };
 
-    // 確定性詞條映射器：確保每個 (lang, category, difficulty) 組合的 0..999 索引都生成獨特詞條（每模式 3,000 題）
     function getSuperTVPrompt(lang, category, difficulty, index) {
       const seeds = localizedCoreSeeds[lang][category][difficulty];
       if (index < seeds.length) {
@@ -1202,7 +1197,6 @@
       const listA = exp.a;
       const listB = exp.b;
 
-      // 利用雙質數步長組合出 1,000 個獨特不重複搭配
       const aIdx = offset % listA.length;
       const bIdx = (Math.floor(offset / listA.length) * 3 + (offset % 7)) % listB.length;
       const cycleNum = Math.floor(offset / (listA.length * listB.length));
@@ -1216,7 +1210,6 @@
       }
     }
 
-    // 初始化頁面
     window.addEventListener('DOMContentLoaded', () => {
       setLanguage('tc');
       setPlayerCount(4);
@@ -1224,48 +1217,5 @@
       selectDifficulty('easy');
     });
   </script>
-
-<!-- 🪄 母網站 NFC 隱形載入與返回覆蓋代碼（貼在 </body> 標籤的正上方） -->
-<script>
-  (function() {
-    // 檢查網址是否帶有 NFC 專屬參數 (例如 ?nfc=party03)
-    const urlParams = new URLSearchParams(window.location.search);
-    const nfcTarget = urlParams.get('nfc');
-
-    // 對應的子網站清單（未來有 party04, 05 可以照格式往下加）
-    const subSites = {
-      'party03': 'https://aquaparty03.vercel.app/'
-    };
-
-    if (nfcTarget && subSites[nfcTarget]) {
-      // 1. 立刻把網址列洗乾淨，變回純粹的 https://aqua-bark.com/，讓他人無法複製子網站連結
-      window.history.replaceState({ page: 'home' }, '', '/');
-
-      // 2. 接著推入一個虛擬歷史紀錄，這樣使用者按手機「返回鍵」時，會觸發返回母網站而不是離開網頁
-      window.history.pushState({ page: 'nfc-subsite' }, '', '/');
-
-      // 3. 建立一個滿版透明無邊框的視窗，把子網站蓋在母網站上面
-      const iframe = document.createElement('iframe');
-      iframe.id = 'nfc-overlay-frame';
-      iframe.src = subSites[nfcTarget];
-      iframe.style.cssText = 'position:fixed; top:0; left:0; width:100vw; height:100vh; border:none; z-index:999999; background:#000;';
-      iframe.allow = 'autoplay; fullscreen; accelerometer; gyroscope';
-      
-      document.body.appendChild(iframe);
-      // 鎖定母網站背景滾動，避免雙重卷軸
-      document.body.style.overflow = 'hidden';
-
-      // 4. 監聽手機/瀏覽器的「返回」動作
-      window.addEventListener('popstate', function(event) {
-        const frame = document.getElementById('nfc-overlay-frame');
-        if (frame) {
-          // 移除子網站覆蓋層，立刻露出底下的母網站
-          frame.remove();
-          document.body.style.overflow = '';
-        }
-      });
-    }
-  })();
-</script>
 </body>
 </html>
