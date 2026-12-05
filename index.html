@@ -4,29 +4,32 @@
 <!-- 🔒 子網站防盜連與密碼保護代碼（貼在 <head> 標籤內的最上方） -->
 <script>
   (function() {
-    // 1. 設定直接開啟子網站時的解鎖密碼（可自行修改單引號內的文字）
     const SECRET_PASSWORD = "123123123"; 
     
-    // 2. 檢查是否為透過母網站 (aqua-bark.com) 嵌入開啟
-    const isFromParent = (window.self !== window.top) && document.referrer.includes("aqua-bark.com");
+    // 1. 檢查是否處於 iframe 內，且來源為 aqua-bark.com
+    let isFromParent = false;
+    try {
+      isFromParent = (window.self !== window.top) && (
+        document.referrer.includes("aqua-bark.com") || 
+        window.location.ancestorOrigins?.[0]?.includes("aqua-bark.com")
+      );
+    } catch (e) {
+      isFromParent = (window.self !== window.top);
+    }
     
-    // 3. 檢查這台裝置是否已經輸入過密碼
+    // 2. 檢查這台裝置是否已經輸入過密碼
     const isUnlocked = sessionStorage.getItem("aquaparty_unlocked") === "true";
 
-    // 如果不是從母網站進來，且還沒解鎖，就要求輸入密碼
     if (!isFromParent && !isUnlocked) {
-      // 先隱藏原本網頁內容，防止偷看
       document.documentElement.style.display = "none";
-      
       window.addEventListener("DOMContentLoaded", function() {
         const userInput = prompt("🔒 此為 NFC 專屬互動內容，請輸入存取密碼：");
         if (userInput === SECRET_PASSWORD) {
           sessionStorage.setItem("aquaparty_unlocked", "true");
           document.documentElement.style.display = "block";
         } else {
-          // 密碼錯誤或按取消，直接踢回母網站
           alert("密碼錯誤，將為您導向官方網站。");
-          window.location.replace("https://aqua-bark.com/");
+          window.location.replace("https://www.aqua-bark.com/");
         }
       });
     }
