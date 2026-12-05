@@ -1,59 +1,101 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
-<head>
-  <!-- 🔒 子網站防盜連與密碼保護代碼（必須置於 <head> 最上方） -->
-  <script>
-    (function() {
-      const SECRET_PASSWORD = "123123123";
-      const PARENT_URL = "https://www.aqua-bark.com/";
+  <!-- 🔒 子網站防盜連 + 離開／重返自動跳轉保護代碼（貼在 <head> 最上方） -->
+<script>
+  (function() {
+    const SECRET_PASSWORD = "123123123";
+    const PARENT_URL = "https://www.aqua-bark.com/";
 
-      // 1. 檢查是否處於 iframe 內，且來源為 aqua-bark.com
-      let isFromParent = false;
-      try {
-        isFromParent = (window.self !== window.top) && (
-          document.referrer.includes("aqua-bark.com") ||
-          (window.location.ancestorOrigins && window.location.ancestorOrigins[0]?.includes("aqua-bark.com"))
-        );
-      } catch (e) {
-        isFromParent = (window.self !== window.top);
-      }
-
-      // 2. 檢查此裝置本次工作階段是否已解鎖
-      const isUnlocked = sessionStorage.getItem("aquaparty_unlocked") === "true";
-
-      if (!isFromParent && !isUnlocked) {
-        document.documentElement.style.display = "none";
-        window.addEventListener("DOMContentLoaded", function() {
-          const userInput = prompt("🔒 此為 NFC 專屬互動內容，請輸入存取密碼：");
-          if (userInput === SECRET_PASSWORD) {
-            sessionStorage.setItem("aquaparty_unlocked", "true");
-            document.documentElement.style.display = "block";
-          } else {
-            alert("密碼錯誤，將為您導向官方網站。");
-            window.location.replace(PARENT_URL);
-          }
-        });
-      }
-    })();
-
-    // 🧭 統一網頁跳轉與覆蓋層退出控制
-    function returnToOfficialSite(e) {
-      if (e) e.preventDefault();
-      const PARENT_URL = "https://www.aqua-bark.com/";
+    // 統一跳轉與通知母網站關閉覆蓋層的函式
+    function redirectToOfficialSite() {
+      // 清除本次解鎖狀態，確保下次直接開啟仍需驗證
+      sessionStorage.removeItem("aquaparty_unlocked");
 
       if (window.self !== window.top) {
-        // 處於母網站 iframe 覆蓋層內：通知母網站關閉覆蓋層，並觸發返回
+        // 1. 處於母網站 iframe 覆蓋層內：通知母網站移除覆蓋層，直接露出母網站
         try {
           window.parent.postMessage({ type: "CLOSE_NFC_OVERLAY" }, "*");
         } catch (err) {}
-        window.history.back();
+        // 備援：若母網站未攔截，直接強制頂層視窗跳轉
+        try {
+          window.top.location.replace(PARENT_URL);
+        } catch (e) {
+          window.location.replace(PARENT_URL);
+        }
       } else {
-        // 獨立開啟時直接替換當前網址跳轉，不留返回紀錄
+        // 2. 獨立開啟網頁：直接替換網址跳轉至官網
         window.location.replace(PARENT_URL);
       }
     }
-  </script>
 
+    // 暴露給頁面內的「官網」按鈕呼叫
+    window.returnToOfficialSite = function(e) {
+      if (e) e.preventDefault();
+      redirectToOfficialSite();
+    };
+
+    // ==================== 1. 初始防盜連與密碼檢查 ====================
+    let isFromParent = false;
+    try {
+      isFromParent = (window.self !== window.top) && (
+        document.referrer.includes("aqua-bark.com") ||
+        (window.location.ancestorOrigins && window.location.ancestorOrigins[0]?.includes("aqua-bark.com"))
+      );
+    } catch (e) {
+      isFromParent = (window.self !== window.top);
+    }
+
+    const isUnlocked = sessionStorage.getItem("aquaparty_unlocked") === "true";
+
+    if (!isFromParent && !isUnlocked) {
+      document.documentElement.style.display = "none";
+      window.addEventListener("DOMContentLoaded", function() {
+        const userInput = prompt("🔒 此為 NFC 專屬互動內容，請輸入存取密碼：");
+        if (userInput === SECRET_PASSWORD) {
+          sessionStorage.setItem("aquaparty_unlocked", "true");
+          document.documentElement.style.display = "block";
+        } else {
+          alert("密碼錯誤，將為您導向官方網站。");
+          window.location.replace(PARENT_URL);
+        }
+      });
+    }
+
+    // ==================== 2. 離開與重返網頁時自動跳轉 ====================
+    let hasLeftPage = false;
+
+    // 監聽分頁切換、手機鎖屏、跳出瀏覽器（離開與重返都會觸發）
+    document.addEventListener("visibilitychange", function() {
+      if (document.visibilityState === "hidden") {
+        // 離開網頁當下：標記已離開，並先隱藏畫面防止重返瞬間殘留
+        hasLeftPage = true;
+        document.documentElement.style.display = "none";
+      } else if (document.visibilityState === "visible" && hasLeftPage) {
+        // 重返網頁當下：立即執行跳轉回官網
+        redirectToOfficialSite();
+      }
+    });
+
+    // iOS Safari 專屬保險：從快取（bfcache）重返頁面時強制跳轉
+    window.addEventListener("pageshow", function(event) {
+      if (event.persisted || hasLeftPage) {
+        redirectToOfficialSite();
+      }
+    });
+
+    // 離開或關閉頁面當下觸發通知
+    window.addEventListener("pagehide", function() {
+      hasLeftPage = true;
+      if (window.self !== window.top) {
+        try {
+          window.parent.postMessage({ type: "CLOSE_NFC_OVERLAY" }, "*");
+        } catch (err) {}
+      }
+    });
+  })();
+</script>
+
+<head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>AQUA BARK 海櫞 | Super TV Charades (/aquaparty07)</title>
