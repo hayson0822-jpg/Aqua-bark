@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AQUA BARK 海櫞｜奧運射擊錦標賽</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root{--bg:#050914;--card:rgba(11,20,40,.88);--gold:#d8a43b;--line:rgba(216,164,59,.22);--muted:#7d8ea8;--txt:#eef2f7;}
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-touch-callout:none;}
+  body{background:radial-gradient(circle at 50% 0%,#141538,#040812 72%);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"PingFang HK",sans-serif;min-height:100dvh;display:flex;justify-content:center;}
+  #app{width:100%;max-width:440px;min-height:100dvh;display:flex;flex-direction:column;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(4,8,18,.9);position:sticky;top:0;z-index:30;gap:6px;}
+  .pill-btn{background:#0d172c;border:1px solid rgba(255,255,255,.12);color:#cbd5e1;border-radius:999px;padding:6px 10px;font-size:12px;cursor:pointer;}
+  .brand{text-align:center;line-height:1.15;}
+  .brand-en,.brand-cn{font-family:Georgia,serif;color:var(--gold);font-size:12px;font-weight:700;letter-spacing:1.2px;}
+  .brand-cn{font-size:11px;letter-spacing:0;}
+  .brand-path{font-family:monospace;font-size:10px;color:var(--muted);}
+  .right-tools{display:flex;align-items:center;gap:6px;}
+  .lang-box{display:flex;background:#0d172c;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:2px;}
+  .lang-box button{border:none;background:transparent;color:var(--muted);font-size:11px;padding:4px 7px;border-radius:999px;cursor:pointer;font-weight:700;}
+  .lang-box button.active{background:linear-gradient(135deg,#c9932c,#996515);color:#fff;}
+  .icon-btn{width:30px;height:30px;border-radius:50%;background:#0d172c;border:1px solid rgba(255,255,255,.12);color:#cbd5e1;cursor:pointer;display:grid;place-items:center;}
+  .hero{text-align:center;padding:18px 16px 12px;}
+  .card-tag{display:inline-block;padding:5px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(15,25,48,.75);color:#d9ccb4;font-size:11px;letter-spacing:1.4px;margin-bottom:10px;}
+  .hero h1{font-size:25px;font-weight:900;background:linear-gradient(180deg,#e9c068,#a86c1c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px;}
+  .hero p{font-size:12.5px;color:var(--muted);line-height:1.5;}
+  .setup{padding:0 14px 20px;display:flex;flex-direction:column;gap:12px;}
+  .panel{background:var(--card);border:1px solid rgba(148,163,184,.15);border-radius:18px;padding:16px 14px;}
+  .p-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+  .p-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;}
+  .step-num{width:24px;height:24px;border-radius:50%;border:1px solid var(--gold);color:var(--gold);display:grid;place-items:center;font-size:12px;font-weight:800;}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .opt-card{background:#0e1930;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:14px 10px;text-align:center;cursor:pointer;color:#cbd5e1;}
+  .opt-card.active{border-color:var(--gold);background:rgba(216,164,59,.1);color:#fff;}
+  .opt-card b{display:block;font-size:13.5px;margin-top:4px;}
+  .opt-card small{font-size:11px;color:var(--muted);}
+  .row{display:flex;gap:8px;}
+  input{flex:1;background:#070e1d;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;color:#fff;font-size:13.5px;text-transform:uppercase;outline:none;}
+  .btn-sub{padding:10px 14px;border-radius:12px;background:#13213d;border:1px solid rgba(255,255,255,.14);color:#e2e8f0;font-weight:700;font-size:13px;cursor:pointer;}
+  .btn-gold{width:100%;padding:14px;border:none;border-radius:14px;background:linear-gradient(135deg,#c9932c,#8f5c10);color:#fff;font-weight:800;font-size:15px;cursor:pointer;}
+  .status{font-size:12px;color:var(--gold);margin-top:8px;text-align:center;min-height:16px;}
+  #gameView{flex:1;display:flex;flex-direction:column;height:calc(100dvh - 54px);}
+  .hud{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#070f20;border-bottom:1px solid var(--line);font-size:12.5px;}
+  .stage{flex:1;position:relative;overflow:hidden;}
+  canvas{width:100%;height:100%;display:block;touch-action:none;}
+  .controls{padding:10px 12px 14px;background:#070e1d;border-top:1px solid rgba(255,255,255,.08);display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .fire{padding:15px 8px;border-radius:14px;border:1px solid var(--line);font-weight:800;font-size:15px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;}
+  .fire-l{background:linear-gradient(135deg,#102a54,#0d4a7a);}
+  .fire-r{background:linear-gradient(135deg,#4c1d59,#82235e);}
+  .fire:active{transform:scale(.95);}
+  .modal{position:fixed;inset:0;background:rgba(3,7,16,.86);display:grid;place-items:center;padding:20px;z-index:50;backdrop-filter:blur(6px);}
+  .modal-box{width:100%;max-width:380px;background:#0a1428;border:1px solid var(--line);border-radius:20px;padding:22px 18px;text-align:center;}
+  .modal-box h2{color:var(--gold);font-size:20px;margin-bottom:10px;}
+  .modal-box p{color:#cbd5e1;font-size:13px;line-height:1.65;margin-bottom:16px;text-align:left;}
+  .hidden{display:none!important;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <button class="pill-btn" onclick="backSetup()">← <span data-i="home">官網</span></button>
+    <div class="brand">
+      <div class="brand-en">AQUA BARK</div>
+      <div class="brand-cn">海櫞</div>
+      <div class="brand-path">/hk30card02</div>
+    </div>
+    <div class="right-tools">
+      <button class="pill-btn" onclick="toggleHelp(true)">ⓘ <span data-i="help">說明</span></button>
+      <div class="lang-box">
+        <button id="l-hk" class="active" onclick="setLang('hk')">繁</button>
+        <button id="l-cn" onclick="setLang('cn')">简</button>
+        <button id="l-en" onclick="setLang('en')">EN</button>
+      </div>
+      <button class="icon-btn" id="sndBtn" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <main id="setupView">
+    <section class="hero">
+      <div class="card-tag">CARD 02 • TOKYO 2021 × PARIS 2024</div>
+      <h1 data-i="title">奧運射擊・神槍對決</h1>
+      <p data-i="sub">自選飛靶或固定靶模式，可自訂房間聯機，雙拇指左右攻擊鍵極速擊發！</p>
+    </section>
+
+    <div class="setup">
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title"><span class="step-num">1</span><span data-i="s1">選擇射擊模式</span></div>
+          <span style="font-size:12px;color:var(--muted)">45s</span>
+        </div>
+        <div class="grid-2">
+          <div id="mClay" class="opt-card active" onclick="setMode('clay')">
+            <div style="font-size:24px">🎯</div>
+            <b data-i="clay">飛靶模式</b>
+            <small data-i="clayS">雙向拋射移動碟</small>
+          </div>
+          <div id="mFixed" class="opt-card" onclick="setMode('fixed')">
+            <div style="font-size:24px">◎</div>
+            <b data-i="fixed">固定靶模式</b>
+            <small data-i="fixedS">奧運 10.9 環精準</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title"><span class="step-num">2</span><span data-i="s2">自訂聯機房間（可選）</span></div>
+          <span style="font-size:12px;color:var(--muted)">PvP</span>
+        </div>
+        <div class="row">
+          <input id="customRoom" placeholder="自訂房號 (例: HK2024)" maxlength="10">
+          <button class="btn-sub" onclick="hostRoom()" data-i="host">開房</button>
+          <button class="btn-sub" onclick="joinRoom()" data-i="join">加入</button>
+        </div>
+        <div id="netMsg" class="status"></div>
+      </div>
+
+      <button class="btn-gold" onclick="startGame(false)" data-i="start">單人立即開賽</button>
+    </div>
+  </main>
+
+  <section id="gameView" class="hidden">
+    <div class="hud">
+      <div>⏱ <b id="timeTxt">45</b>s</div>
+      <div><span data-i="score">得分</span> <b id="scoreTxt" style="color:var(--gold)">0.0</b></div>
+      <div><span data-i="opp">對手</span> <b id="oppTxt" style="color:#38bdf8">--</b></div>
+      <button class="pill-btn" style="padding:3px 8px;" onclick="backSetup()">✕</button>
+    </div>
+    <div class="stage"><canvas id="c" width="400" height="510"></canvas></div>
+    <div class="controls">
+      <button class="fire fire-l" onpointerdown="fireSide('L')"><span data-i="btnL">⚡ 左攻擊鍵</span><small style="font-weight:400;font-size:11px;opacity:.8">LANE L (A)</small></button>
+      <button class="fire fire-r" onpointerdown="fireSide('R')"><span data-i="btnR">🔥 右攻擊鍵</span><small style="font-weight:400;font-size:11px;opacity:.8">LANE R (D)</small></button>
+    </div>
+  </section>
+
+  <div id="helpModal" class="modal hidden" onclick="toggleHelp(false)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h2 data-i="helpT">靶場規則說明</h2>
+      <p data-i="helpB">• 畫面分為左、右兩條賽道，手指拖曳對應半區可移動準星。<br>• 按下下方【左攻擊鍵】或【右攻擊鍵】即時擊發對應賽道目標。<br>• <b>飛靶</b>：連續命中累積連擊加成。<br>• <b>固定靶</b>：越接近靶心分數越高（最高 10.9 環）。<br>• 輸入相同自訂房號即可與朋友同步計分對決！</p>
+      <button class="btn-gold" onclick="toggleHelp(false)" data-i="ok">明白了</button>
+    </div>
+  </div>
+  <div id="resModal" class="modal hidden">
+    <div class="modal-box">
+      <h2 data-i="resT">比賽結算</h2>
+      <p id="resDetail" style="text-align:center"></p>
+      <button class="btn-gold" onclick="backSetup()" data-i="again">返回靶場大廳</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const I18N={
+  hk:{home:'官網',help:'說明',title:'奧運射擊・神槍對決',sub:'自選飛靶或固定靶模式，可自訂房間聯機，雙拇指左右攻擊鍵極速擊發！',s1:'選擇射擊模式',clay:'飛靶模式',clayS:'雙向拋射移動碟',fixed:'固定靶模式',fixedS:'奧運 10.9 環精準',s2:'自訂聯機房間（可選）',host:'開房',join:'加入',start:'單人立即開賽',score:'得分',opp:'對手',btnL:'⚡ 左攻擊鍵',btnR:'🔥 右攻擊鍵',helpT:'靶場規則說明',helpB:'• 畫面分左、右賽道，拖曳對應半區微調準星。<br>• 按下方【左攻擊鍵／右攻擊鍵】擊發對應目標。<br>• 飛靶享連擊加成；固定靶按距靶心計分（最高 10.9 環）。',ok:'明白了',resT:'比賽結算',again:'返回靶場大廳'},
+  cn:{home:'官网',help:'说明',title:'奥运射击・神枪对决',sub:'自选飞靶或固定靶模式，可自订房间联机，双拇指左右攻击键极速击发！',s1:'选择射击模式',clay:'飞靶模式',clayS:'双向抛射移动碟',fixed:'固定靶模式',fixedS:'奥运 10.9 环精准',s2:'自订联机房间（可选）',host:'开房',join:'加入',start:'单人立即开赛',score:'得分',opp:'对手',btnL:'⚡ 左攻击键',btnR:'🔥 右攻击键',helpT:'靶场规则说明',helpB:'• 画面分左、右赛道，拖拽对应半区微调准星。<br>• 按下方【左攻击键／右攻击键】击发对应目标。<br>• 飞靶享连击加成；固定靶按距靶心计分（最高 10.9 环）。',ok:'明白了',resT:'比赛结算',again:'返回靶场大厅'},
+  en:{home:'Home',help:'Rules',title:'Olympic Shooting 21×24',sub:'Choose Clay or Fixed Target, create custom PvP rooms & fire with dual L/R triggers!',s1:'Target Mode',clay:'Clay Pigeon',clayS:'Moving aerial discs',fixed:'Fixed Target',fixedS:'10.9 Precision Rings',s2:'Custom Online Room',host:'Host',join:'Join',start:'Start Solo Match',score:'Score',opp:'Opp',btnL:'⚡ FIRE LEFT',btnR:'🔥 FIRE RIGHT',helpT:'How to Play',helpB:'• Drag left or right half of screen to aim each crosshair.<br>• Tap Left / Right Fire buttons to shoot targets in that lane.<br>• Share a custom room code to compete live!',ok:'Got It',resT:'Match Result',again:'Back to Lobby'}
+};
+let lang='hk',soundOn=true;
+function setLang(l){lang=l;['hk','cn','en'].forEach(k=>document.getElementById('l-'+k).classList.toggle('active',k===l));document.querySelectorAll('[data-i]').forEach(el=>{if(I18N[l][el.dataset.i])el.innerHTML=I18N[l][el.dataset.i];});}
+function toggleSound(){soundOn=!soundOn;document.getElementById('sndBtn').textContent=soundOn?'🔊':'🔇';}
+function toggleHelp(s){document.getElementById('helpModal').classList.toggle('hidden',!s);}
+function sfx(f,d=.07){if(!soundOn)return;try{const a=new(AudioContext||webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d);}catch{}}
+
+const c=document.getElementById('c'),ctx=c.getContext('2d'),W=400,H=510;
+let gameMode='clay',playing=false,timeLeft=45,score=0,oppScore=null,combo=0,hits=0,shots=0,targets=[],bursts=[],flashes=[],spawnT=0;
+let aimL={x:100,y:250},aimR={x:300,y:250},peer=null,conn=null;
+
+function setMode(m){gameMode=m;document.getElementById('mClay').classList.toggle('active',m==='clay');document.getElementById('mFixed').classList.toggle('active',m==='fixed');}
+function moveAim(e){const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*(W/r.width),y=(e.clientY-r.top)*(H/r.height);if(x<W/2){aimL.x=Math.max(20,Math.min(W/2-10,x));aimL.y=Math.max(40,Math.min(H-30,y));}else{aimR.x=Math.max(W/2+10,Math.min(W-20,x));aimR.y=Math.max(40,Math.min(H-30,y));}}
+c.onpointerdown=c.onpointermove=e=>{if(e.buttons||e.pointerType==='touch')moveAim(e);};
+window.onkeydown=e=>{if(e.key==='a'||e.key==='A'||e.key==='ArrowLeft')fireSide('L');if(e.key==='d'||e.key==='D'||e.key==='ArrowRight')fireSide('R');};
+
+function hostRoom(){
+  const id=(document.getElementById('customRoom').value.trim()||'HK2024').toUpperCase();document.getElementById('customRoom').value=id;
+  document.getElementById('netMsg').textContent=`建立房間 ${id}...`;
+  peer=new Peer('abhk30s-'+id);
+  peer.on('open',()=>document.getElementById('netMsg').textContent=`房間 ${id} 已開啟，等待對手...`);
+  peer.on('connection',cn=>{conn=cn;bindConn();conn.on('open',()=>{conn.send({type:'start',mode:gameMode});startGame(true);});});
+}
+function joinRoom(){
+  const id=document.getElementById('customRoom').value.trim().toUpperCase();if(!id)return;
+  document.getElementById('netMsg').textContent=`正在加入 ${id}...`;
+  peer=new Peer();peer.on('open',()=>{conn=peer.connect('abhk30s-'+id);bindConn();});
+}
+function bindConn(){conn.on('data',d=>{if(d.type==='start'){setMode(d.mode);startGame(true);}if(d.type==='score'){oppScore=d.val;document.getElementById('oppTxt').textContent=oppScore.toFixed(1);}});}
+
+function startGame(isPvP){
+  playing=true;timeLeft=45;score=0;combo=0;hits=0;shots=0;targets=[];bursts=[];flashes=[];oppScore=isPvP?0:null;
+  document.getElementById('oppTxt').textContent=isPvP?'0.0':'--';document.getElementById('scoreTxt').textContent='0.0';
+  document.getElementById('setupView').classList.add('hidden');document.getElementById('resModal').classList.add('hidden');document.getElementById('gameView').classList.remove('hidden');
+  if(gameMode==='fixed')targets=[{side:'L',x:95,y:220,r:34,life:4.5,maxLife:4.5},{side:'R',x:305,y:220,r:34,life:4.5,maxLife:4.5}];
+}
+function backSetup(){playing=false;document.getElementById('gameView').classList.add('hidden');document.getElementById('resModal').classList.add('hidden');document.getElementById('setupView').classList.remove('hidden');}
+
+function fireSide(side){
+  if(!playing)return;shots++;sfx(side==='L'?420:520,.06);
+  const aim=side==='L'?aimL:aimR;
+  flashes.push({x:aim.x,y:aim.y,t:.15,col:side==='L'?'#38bdf8':'#e879f9'});
+  let best=-1,bd=999;
+  targets.forEach((t,i)=>{if((side==='L'&&t.x<=W/2+24)||(side==='R'&&t.x>=W/2-24)){const d=Math.hypot(t.x-aim.x,t.y-aim.y);if(d<bd){bd=d;best=i;}}});
+  if(best>=0){
+    const t=targets[best];
+    if(bd<=(t.clay?t.r+32:t.r+6)){
+      hits++;combo++;
+      const pts=Math.round((t.clay?10+Math.min(5,combo*.5):Math.max(5,10.9-(bd/t.r)*5.9))*10)/10;
+      score=Math.round((score+pts)*10)/10;
+      bursts.push({x:t.x,y:t.y,txt:`+${pts.toFixed(1)}`,t:.7,col:pts>=10?'#d8a43b':'#38bdf8'});
+      targets.splice(best,1);sfx(880,.08);
+      if(gameMode==='fixed')targets.push({side,x:side==='L'?55+Math.random()*95:250+Math.random()*95,y:100+Math.random()*250,r:34,life:4.5,maxLife:4.5});
+      document.getElementById('scoreTxt').textContent=score.toFixed(1);
+      if(conn&&conn.open)conn.send({type:'score',val:score});return;
+    }
+  }
+  combo=0;bursts.push({x:aim.x,y:aim.y,txt:'MISS',t:.5,col:'#ef4444'});
+}
+
+function update(dt){
+  if(!playing)return;
+  timeLeft-=dt;
+  if(timeLeft<=0){
+    timeLeft=0;playing=false;const acc=shots?Math.round(hits/shots*100):0;
+    let txt=`Score: ${score.toFixed(1)} ｜ Acc: ${acc}%`;
+    if(oppScore!==null)txt+=`<br>Opponent: ${oppScore.toFixed(1)} (${score>=oppScore?'WIN 🏆':'LOSE'})`;
+    document.getElementById('resDetail').innerHTML=txt;document.getElementById('resModal').classList.remove('hidden');return;
+  }
+  document.getElementById('timeTxt').textContent=Math.ceil(timeLeft);
+  const n=performance.now()/1000;aimL.x+=Math.sin(n*2.1)*.22;aimR.x+=Math.cos(n*2)*.22;
+  if(gameMode==='clay'){
+    spawnT-=dt;if(spawnT<=0){const s=Math.random()<.5?'L':'R';targets.push({side:s,x:s==='L'?15:W-15,y:H-55,vx:s==='L'?55+Math.random()*75:-(55+Math.random()*75),vy:-(280+Math.random()*100),r:22,clay:true});spawnT=.72;}
+    for(let i=targets.length-1;i>=0;i--){const t=targets[i];t.x+=t.vx*dt;t.y+=t.vy*dt;t.vy+=260*dt;if(t.y>H+40||t.x<-40||t.x>W+40)targets.splice(i,1);}
+  }else{targets.forEach(t=>{t.life-=dt;if(t.life<=0){t.x=t.side==='L'?55+Math.random()*95:250+Math.random()*95;t.y=100+Math.random()*250;t.life=t.maxLife;}});}
+  bursts=bursts.filter(b=>(b.t-=dt)>0);flashes=flashes.filter(f=>(f.t-=dt)>0);
+}
+
+function drawCross(p,col,lbl){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,18,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(p.x-24,p.y);ctx.lineTo(p.x+24,p.y);ctx.moveTo(p.x,p.y-24);ctx.lineTo(p.x,p.y+24);ctx.stroke();ctx.fillStyle=col;ctx.font='bold 10px sans-serif';ctx.fillText(lbl,p.x+14,p.y-14);ctx.restore();}
+function draw(){
+  ctx.fillStyle='#070c1c';ctx.fillRect(0,0,W,H);
+  const g1=ctx.createRadialGradient(100,0,10,100,160,210);g1.addColorStop(0,'rgba(56,189,248,.18)');g1.addColorStop(1,'transparent');ctx.fillStyle=g1;ctx.fillRect(0,0,W/2,H);
+  const g2=ctx.createRadialGradient(300,0,10,300,160,210);g2.addColorStop(0,'rgba(216,164,59,.18)');g2.addColorStop(1,'transparent');ctx.fillStyle=g2;ctx.fillRect(W/2,0,W/2,H);
+  ctx.strokeStyle='rgba(216,164,59,.25)';ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();ctx.setLineDash([]);
+  targets.forEach(t=>{
+    if(t.clay){ctx.fillStyle='#f97316';ctx.beginPath();ctx.ellipse(t.x,t.y,t.r,t.r*.52,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();}
+    else{['#f8fafc','#1e293b','#38bdf8','#ef4444','#d8a43b'].forEach((col,i)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(t.x,t.y,t.r*(1-i*.2),0,Math.PI*2);ctx.fill();});ctx.strokeStyle='#d8a43b';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(t.x,t.y,t.r+5,-Math.PI/2,-Math.PI/2+(t.life/t.maxLife)*Math.PI*2);ctx.stroke();}
+  });
+  flashes.forEach(f=>{ctx.fillStyle=f.col+'55';ctx.beginPath();ctx.arc(f.x,f.y,26*(f.t/.15),0,Math.PI*2);ctx.fill();});
+  drawCross(aimL,'#38bdf8','L');drawCross(aimR,'#e879f9','R');
+  bursts.forEach(b=>{ctx.fillStyle=b.col;ctx.font='bold 18px sans-serif';ctx.fillText(b.txt,b.x-18,b.y-(.7-b.t)*34);});
+}
+let lt=performance.now();(function loop(n){const dt=Math.min(.05,(n-lt)/1000);lt=n;update(dt);draw();requestAnimationFrame(loop);})(lt);
+</script>
+</body>
+</html>
