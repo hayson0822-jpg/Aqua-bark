@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AQUA BARK 海櫞｜李麗珊・滑浪風帆</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root{--bg:#050914;--bg2:#0a1326;--card:rgba(11,20,40,.88);--gold:#d8a43b;--gold2:#9e6a18;--line:rgba(216,164,59,.22);--muted:#7d8ea8;--txt:#eef2f7;}
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-touch-callout:none;}
+  body{background:radial-gradient(circle at 50% 0%,#0f1f3f,#040812 70%);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"PingFang HK","Noto Sans TC",sans-serif;min-height:100dvh;display:flex;justify-content:center;}
+  #app{width:100%;max-width:440px;min-height:100dvh;display:flex;flex-direction:column;position:relative;}
+  /* Aqua Bark Top Bar */
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(4,8,18,.88);backdrop-filter:blur(10px);position:sticky;top:0;z-index:30;gap:6px;}
+  .pill-btn{background:#0d172c;border:1px solid rgba(255,255,255,.12);color:#cbd5e1;border-radius:999px;padding:6px 10px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:4px;white-space:nowrap;}
+  .brand{text-align:center;line-height:1.15;}
+  .brand-en{font-family:Georgia,serif;color:var(--gold);font-size:12px;letter-spacing:1.5px;font-weight:700;}
+  .brand-cn{font-family:Georgia,serif;color:var(--gold);font-size:11px;}
+  .brand-path{font-family:monospace;font-size:10px;color:var(--muted);}
+  .right-tools{display:flex;align-items:center;gap:6px;}
+  .lang-box{display:flex;background:#0d172c;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:2px;}
+  .lang-box button{border:none;background:transparent;color:var(--muted);font-size:11px;padding:4px 7px;border-radius:999px;cursor:pointer;font-weight:700;}
+  .lang-box button.active{background:linear-gradient(135deg,#c9932c,#996515);color:#fff;}
+  .icon-btn{width:30px;height:30px;border-radius:50%;background:#0d172c;border:1px solid rgba(255,255,255,.12);color:#cbd5e1;cursor:pointer;display:grid;place-items:center;font-size:13px;}
+  /* Hero */
+  .hero{text-align:center;padding:18px 16px 12px;}
+  .card-tag{display:inline-block;padding:5px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(15,25,48,.75);color:#d9ccb4;font-size:11px;letter-spacing:1.4px;margin-bottom:10px;}
+  .hero h1{font-size:26px;font-weight:900;background:linear-gradient(180deg,#e9c068,#a86c1c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:1px;margin-bottom:6px;}
+  .hero p{font-size:12.5px;color:var(--muted);line-height:1.5;}
+  /* Setup Panels */
+  .setup{padding:0 14px 20px;display:flex;flex-direction:column;gap:12px;}
+  .panel{background:var(--card);border:1px solid rgba(148,163,184,.15);border-radius:18px;padding:16px 14px;}
+  .p-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .p-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;}
+  .step-num{width:24px;height:24px;border-radius:50%;border:1px solid var(--gold);color:var(--gold);display:grid;place-items:center;font-size:12px;font-weight:800;}
+  .p-meta{font-size:12px;color:var(--muted);}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .opt-card{background:#0e1930;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:14px 10px;text-align:center;cursor:pointer;color:#cbd5e1;transition:.15s;}
+  .opt-card.active{border-color:var(--gold);background:rgba(216,164,59,.1);color:#fff;}
+  .opt-icon{font-size:22px;margin-bottom:4px;}
+  .opt-card b{display:block;font-size:13.5px;}
+  .opt-card small{font-size:11px;color:var(--muted);}
+  .room-row{display:flex;gap:8px;margin-top:10px;}
+  input[type=text]{flex:1;background:#070e1d;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;color:#fff;font-size:13.5px;text-transform:uppercase;outline:none;}
+  input[type=text]:focus{border-color:var(--gold);}
+  .btn-gold{width:100%;padding:14px;border:none;border-radius:14px;background:linear-gradient(135deg,#c9932c,#8f5c10);color:#fff;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 6px 20px rgba(201,147,44,.25);}
+  .btn-sub{padding:10px 14px;border-radius:12px;background:#13213d;border:1px solid rgba(255,255,255,.14);color:#e2e8f0;font-weight:700;font-size:13px;cursor:pointer;}
+  .status{font-size:12px;color:var(--gold);margin-top:8px;text-align:center;min-height:16px;}
+  /* Game View */
+  #gameView{flex:1;display:flex;flex-direction:column;height:calc(100dvh - 54px);}
+  .hud{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#070f20;border-bottom:1px solid var(--line);font-size:12.5px;}
+  .stage{flex:1;position:relative;overflow:hidden;}
+  canvas{width:100%;height:100%;display:block;}
+  .controls{padding:10px 12px 14px;background:#070e1d;border-top:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:8px;}
+  .sail-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);}
+  .sail-row input{flex:1;accent-color:var(--gold);}
+  .ctrl-btn{padding:13px;border-radius:12px;border:1px solid var(--line);background:#101c36;color:#fff;font-weight:800;font-size:14px;cursor:pointer;}
+  .ctrl-btn:active{background:#1c2f57;transform:scale(.97);}
+  /* Modal */
+  .modal{position:fixed;inset:0;background:rgba(3,7,16,.86);display:grid;place-items:center;padding:20px;z-index:50;backdrop-filter:blur(6px);}
+  .modal-box{width:100%;max-width:380px;background:#0a1428;border:1px solid var(--line);border-radius:20px;padding:22px 18px;text-align:center;}
+  .modal-box h2{color:var(--gold);font-size:20px;margin-bottom:10px;}
+  .modal-box p{color:#cbd5e1;font-size:13px;line-height:1.65;margin-bottom:16px;text-align:left;}
+  .hidden{display:none!important;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <button class="pill-btn" onclick="goHome()">← <span data-i="home">官網</span></button>
+    <div class="brand">
+      <div class="brand-en">AQUA BARK</div>
+      <div class="brand-cn">海櫞</div>
+      <div class="brand-path">/hk30card01</div>
+    </div>
+    <div class="right-tools">
+      <button class="pill-btn" onclick="toggleHelp(true)">ⓘ <span data-i="help">說明</span></button>
+      <div class="lang-box">
+        <button id="l-hk" class="active" onclick="setLang('hk')">繁</button>
+        <button id="l-cn" onclick="setLang('cn')">简</button>
+        <button id="l-en" onclick="setLang('en')">EN</button>
+      </div>
+      <button class="icon-btn" id="sndBtn" onclick="toggleSound()">🔊</button>
+    </div>
+  </header>
+
+  <main id="setupView">
+    <section class="hero">
+      <div class="card-tag">CARD 01 • 1996 OLYMPIC GOLD</div>
+      <h1 data-i="title">李麗珊・滑浪風帆</h1>
+      <p data-i="sub">駕馭順風、逆風與左右側風，調整帆角與航線，重現 1996 香港奧運首金！</p>
+    </section>
+
+    <div class="setup">
+      <div class="panel">
+        <div class="p-head">
+          <div class="p-title"><span class="step-num">1</span><span data-i="s1">選擇對戰模式</span></div>
+          <span class="p-meta">1 - 2 人</span>
+        </div>
+        <div class="grid-2">
+          <div id="optAI" class="opt-card active" onclick="pickMode('ai')">
+            <div class="opt-icon">🏆</div>
+            <b data-i="aiTitle">單人挑戰 AI</b>
+            <small data-i="aiSub">即開即玩・奧運賽道</small>
+          </div>
+          <div id="optPVP" class="opt-card" onclick="pickMode('pvp')">
+            <div class="opt-icon">🌐</div>
+            <b data-i="pvpTitle">雙人聯機競速</b>
+            <small data-i="pvpSub">開房對戰・實時同步</small>
+          </div>
+        </div>
+      </div>
+
+      <div id="pvpPanel" class="panel hidden">
+        <div class="p-head">
+          <div class="p-title"><span class="step-num">2</span><span data-i="s2">聯機房間設定</span></div>
+          <span class="p-meta">PeerJS</span>
+        </div>
+        <button class="btn-sub" style="width:100%" onclick="createRoom()" data-i="create">建立房間（自動生成房號）</button>
+        <div class="room-row">
+          <input id="roomInput" type="text" placeholder="輸入房號 (例: HK1996)" maxlength="8">
+          <button class="btn-sub" onclick="joinRoom()" data-i="join">加入</button>
+        </div>
+        <div id="netStatus" class="status"></div>
+      </div>
+
+      <button id="startBtn" class="btn-gold" onclick="startSolo()" data-i="start">揚帆起航・開始比賽</button>
+    </div>
+  </main>
+
+  <section id="gameView" class="hidden">
+    <div class="hud">
+      <div><b id="windLabel" style="color:var(--gold)">順風 ↓</b></div>
+      <div><span data-i="dist">距離</span> <b id="distTxt">0</b>/1000m</div>
+      <div><span data-i="opp">對手</span> <b id="oppTxt">0</b>m</div>
+      <button class="pill-btn" style="padding:3px 8px;" onclick="backSetup()">✕</button>
+    </div>
+    <div class="stage"><canvas id="game" width="400" height="540"></canvas></div>
+    <div class="controls">
+      <div class="sail-row">
+        <span data-i="sailL">左調帆</span>
+        <input id="sailSlider" type="range" min="-45" max="45" value="0">
+        <span><span data-i="sailR">右調帆</span> (<b id="sailDeg" style="color:var(--gold)">0°</b>)</span>
+      </div>
+      <div class="grid-2">
+        <button class="ctrl-btn" id="btnLeft" data-i="left">◀ 左轉航線</button>
+        <button class="ctrl-btn" id="btnRight" data-i="right">右轉航線 ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="helpModal" class="modal hidden" onclick="toggleHelp(false)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h2 data-i="helpT">玩法與風力說明</h2>
+      <p data-i="helpB">• 賽道全長 1000 米，海面會隨機切換 4 種風向。<br>• <b>順風</b>：帆角維持 0° 附近獲得最高推進力。<br>• <b>逆風</b>：將帆角調至 ±25° 以上並左右斜切搶風。<br>• <b>左／右側風</b>：帆角迎向對應風向並微調航線防止偏航。<br>• 支援開房邀請好友手機聯機實時較量！</p>
+      <button class="btn-gold" onclick="toggleHelp(false)" data-i="ok">明白了</button>
+    </div>
+  </div>
+
+  <div id="resModal" class="modal hidden">
+    <div class="modal-box">
+      <h2 id="resTitle">香港奪金！</h2>
+      <p id="resDesc" style="text-align:center"></p>
+      <button class="btn-gold" onclick="backSetup()" data-i="again">返回大廳再戰</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const I18N = {
+  hk:{home:'官網',help:'說明',title:'李麗珊・滑浪風帆',sub:'駕馭順風、逆風與左右側風，調整帆角與航線，重現 1996 香港奧運首金！',s1:'選擇對戰模式',aiTitle:'單人挑戰 AI',aiSub:'即開即玩・奧運賽道',pvpTitle:'雙人聯機競速',pvpSub:'開房對戰・實時同步',s2:'聯機房間設定',create:'建立房間（自動生成房號）',join:'加入',start:'揚帆起航・開始比賽',dist:'距離',opp:'對手',sailL:'左調帆',sailR:'右調帆',left:'◀ 左轉航線',right:'右轉航線 ▶',helpT:'玩法與風力說明',helpB:'• 賽道全長 1000 米，海面會隨機切換 4 種風向。<br>• <b>順風</b>：帆角保持 0° 附近全速前進。<br>• <b>逆風</b>：調帆 ±25° 以上並斜切搶風。<br>• <b>左／右側風</b>：調帆迎向對應風向修正橫移。<br>• 支援房號邀請好友聯機實時競速！',ok:'明白了',again:'返回大廳再戰'},
+  cn:{home:'官网',help:'说明',title:'李丽珊・滑浪风帆',sub:'驾驭顺风、逆风与左右侧风，调整帆角与航线，重现 1996 香港奥运首金！',s1:'选择对战模式',aiTitle:'单人挑战 AI',aiSub:'即开即玩・奥运赛道',pvpTitle:'双人联机竞速',pvpSub:'开房对战・实时同步',s2:'联机房间设定',create:'建立房间（自动生成房号）',join:'加入',start:'扬帆起航・开始比赛',dist:'距离',opp:'对手',sailL:'左调帆',sailR:'右调帆',left:'◀ 左转航线',right:'右转航线 ▶',helpT:'玩法与风力说明',helpB:'• 赛道全长 1000 米，海面会随机切换 4 种风向。<br>• <b>顺风</b>：帆角保持 0° 附近全速前进。<br>• <b>逆风</b>：调帆 ±25° 以上并斜切抢风。<br>• <b>左／右侧风</b>：调帆迎向对应风向修正横移。<br>• 支持房号邀请好友联机实时竞速！',ok:'明白了',again:'返回大厅再战'},
+  en:{home:'Home',help:'Rules',title:'Lee Lai-shan • Windsurfing',sub:'Master tailwinds, headwinds & crosswinds to relive HK’s first 1996 Olympic Gold!',s1:'Select Game Mode',aiTitle:'Solo vs AI',aiSub:'Instant Olympic Race',pvpTitle:'Online PvP',pvpSub:'Room Code Live Sync',s2:'Online Room',create:'Create Room (Get Code)',join:'Join',start:'Set Sail • Start Race',dist:'Dist',opp:'Opp',sailL:'Sail L',sailR:'Sail R',left:'◀ Steer Left',right:'Steer Right ▶',helpT:'How to Play',helpB:'• Race 1000m across 4 dynamic wind directions.<br>• <b>Tailwind</b>: Keep sail near 0° for max speed.<br>• <b>Headwind</b>: Angle sail ±25°+ and tack left/right.<br>• <b>Crosswind</b>: Match sail angle & counter drift.<br>• Share room code to race a friend live!',ok:'Got It',again:'Back to Lobby'}
+};
+let lang='hk', soundOn=true;
+function setLang(l){lang=l;['hk','cn','en'].forEach(k=>document.getElementById('l-'+k).classList.toggle('active',k===l));document.querySelectorAll('[data-i]').forEach(el=>{if(I18N[l][el.dataset.i])el.innerHTML=I18N[l][el.dataset.i];});}
+function toggleSound(){soundOn=!soundOn;document.getElementById('sndBtn').textContent=soundOn?'🔊':'🔇';}
+function toggleHelp(s){document.getElementById('helpModal').classList.toggle('hidden',!s);}
+function goHome(){backSetup();}
+function beep(f=520,d=0.08){if(!soundOn)return;try{const a=new(AudioContext||webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.value=0.06;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d);}catch{}}
+
+function pickMode(m){
+  document.getElementById('optAI').classList.toggle('active',m==='ai');
+  document.getElementById('optPVP').classList.toggle('active',m==='pvp');
+  document.getElementById('pvpPanel').classList.toggle('hidden',m!=='pvp');
+  document.getElementById('startBtn').classList.toggle('hidden',m==='pvp');
+}
+
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),W=400,H=540,FINISH=1000;
+const WINDS=[
+  {name:{hk:'順風 (全速)',cn:'顺风 (全速)',en:'Tailwind (Boost)'},dx:0,dy:1,ideal:0,col:'#22c55e'},
+  {name:{hk:'逆風 (斜切搶風)',cn:'逆风 (斜切抢风)',en:'Headwind (Tack)'},dx:0,dy:-1,ideal:32,col:'#ef4444'},
+  {name:{hk:'左側風 (左推)',cn:'左侧风 (左推)',en:'Left Crosswind'},dx:-1,dy:.2,ideal:-30,col:'#38bdf8'},
+  {name:{hk:'右側風 (右推)',cn:'右侧风 (右推)',en:'Right Crosswind'},dx:1,dy:.2,ideal:30,col:'#d8a43b'}
+];
+let state='setup',mode='ai',windIdx=0,windT=0,waveOff=0,startT=0,lastSync=0;
+let player={x:140,dist:0,spd:0,sail:0},opp={x:260,dist:0},keys={l:false,r:false},peer=null,conn=null;
+const pts=Array.from({length:34},()=>({x:Math.random()*W,y:Math.random()*H,l:14+Math.random()*18}));
+
+const slider=document.getElementById('sailSlider');
+slider.oninput=e=>{player.sail=+e.target.value;document.getElementById('sailDeg').textContent=player.sail+'°';};
+const hold=(id,k)=>{const e=document.getElementById(id);e.onpointerdown=()=>keys[k]=true;e.onpointerup=e.onpointerleave=()=>keys[k]=false;};
+hold('btnLeft','l');hold('btnRight','r');
+window.onkeydown=e=>{if(e.key==='ArrowLeft')keys.l=true;if(e.key==='ArrowRight')keys.r=true;};
+window.onkeyup=e=>{if(e.key==='ArrowLeft')keys.l=false;if(e.key==='ArrowRight')keys.r=false;};
+
+function initRace(m){
+  mode=m;state='play';player={x:140,dist:0,spd:0,sail:0};opp={x:260,dist:0};slider.value=0;document.getElementById('sailDeg').textContent='0°';
+  windIdx=0;windT=0;startT=performance.now();
+  document.getElementById('setupView').classList.add('hidden');
+  document.getElementById('resModal').classList.add('hidden');
+  document.getElementById('gameView').classList.remove('hidden');
+  beep(660,0.14);
+}
+function startSolo(){initRace('ai');}
+function backSetup(){state='setup';document.getElementById('gameView').classList.add('hidden');document.getElementById('resModal').classList.add('hidden');document.getElementById('setupView').classList.remove('hidden');}
+
+function createRoom(){
+  const code='HK'+Math.floor(1000+Math.random()*9000);
+  document.getElementById('netStatus').textContent='建立房間 '+code+'...';
+  peer=new Peer('abhk30w-'+code);
+  peer.on('open',()=>document.getElementById('netStatus').textContent='房號：'+code+'（等待對手加入...）');
+  peer.on('connection',c=>{conn=c;bindConn();conn.on('open',()=>{conn.send({type:'start'});initRace('pvp');});});
+}
+function joinRoom(){
+  const code=document.getElementById('roomInput').value.trim().toUpperCase();
+  if(!code)return;
+  document.getElementById('netStatus').textContent='連線至 '+code+'...';
+  peer=new Peer();peer.on('open',()=>{conn=peer.connect('abhk30w-'+code);bindConn();});
+}
+function bindConn(){conn.on('data',d=>{if(d.type==='start')initRace('pvp');if(d.type==='sync'){opp.x=d.x;opp.dist=d.dist;if(d.windIdx!==undefined)windIdx=d.windIdx;}});}
+
+function update(dt){
+  if(state!=='play')return;
+  windT+=dt;
+  if(windT>5.5&&(mode==='ai'||(peer&&peer.id.startsWith('abhk30w-')))){windT=0;windIdx=(windIdx+1+Math.floor(Math.random()*3))%4;}
+  const w=WINDS[windIdx];
+  const wl=document.getElementById('windLabel');wl.textContent=w.name[lang];wl.style.color=w.col;
+
+  const steer=(keys.r?1:0)-(keys.l?1:0);
+  player.x=Math.max(45,Math.min(W-45,player.x+steer*190*dt+w.dx*55*dt));
+  let eff=.55;
+  if(windIdx===0)eff=1.25-Math.abs(player.sail)/60;
+  else if(windIdx===1)eff=(Math.abs(player.sail)>=22?.95:.35)+(steer!==0?.18:0);
+  else eff=Math.max(.35,1.15-Math.abs(player.sail-w.ideal)/55);
+  player.spd+=(22+eff*36-player.spd)*4*dt;
+  player.dist+=player.spd*dt;
+  waveOff=(waveOff+player.spd*3.6*dt)%40;
+
+  if(mode==='ai'){opp.dist+=(46+Math.sin(performance.now()/900)*9)*dt;opp.x=Math.max(60,Math.min(W-60,opp.x+Math.sin(performance.now()/700)*34*dt));}
+  else if(conn&&conn.open&&performance.now()-lastSync>60){lastSync=performance.now();conn.send({type:'sync',x:player.x,dist:player.dist,windIdx});}
+
+  document.getElementById('distTxt').textContent=Math.min(FINISH,Math.floor(player.dist));
+  document.getElementById('oppTxt').textContent=Math.min(FINISH,Math.floor(opp.dist));
+  if(player.dist>=FINISH||opp.dist>=FINISH){
+    state='end';const win=player.dist>=opp.dist,sec=((performance.now()-startT)/1000).toFixed(1);
+    document.getElementById('resTitle').textContent=win?(lang==='en'?'GOLD MEDAL!':'🏆 香港奪金！'):(lang==='en'?'RACE FINISHED':'對手率先衝線');
+    document.getElementById('resDesc').textContent=`${sec}s ｜ ${Math.min(FINISH,Math.floor(player.dist))}m vs ${Math.min(FINISH,Math.floor(opp.dist))}m`;
+    document.getElementById('resModal').classList.remove('hidden');beep(win?880:300,.22);
+  }
+}
+
+function drawBoard(x,y,sail,isP){
+  ctx.save();ctx.translate(x,y);
+  ctx.strokeStyle='rgba(255,255,255,.32)';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(-8,22);ctx.lineTo(-16,52);ctx.moveTo(8,22);ctx.lineTo(16,52);ctx.stroke();
+  ctx.fillStyle=isP?'#d8a43b':'#94a3b8';ctx.beginPath();ctx.ellipse(0,0,11,27,0,0,Math.PI*2);ctx.fill();
+  ctx.rotate(sail*Math.PI/180);
+  ctx.fillStyle=isP?'#e11d48':'#38bdf8';ctx.beginPath();ctx.moveTo(0,-18);ctx.quadraticCurveTo(25,2,4,23);ctx.lineTo(0,15);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 9px sans-serif';ctx.fillText(isP?'HKG':'OPP',-9,4);ctx.restore();
+}
+
+function draw(){
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#06182e');g.addColorStop(.5,'#092d4f');g.addColorStop(1,'#041324');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(216,164,59,.14)';ctx.lineWidth=2;
+  for(let y=-40+waveOff;y<H+40;y+=40){ctx.beginPath();for(let x=0;x<=W;x+=20)ctx.lineTo(x,y+Math.sin((x+y)*.05)*4);ctx.stroke();}
+  const rem=FINISH-player.dist;
+  if(rem<120){const fy=380-rem*3.4;for(let i=0;i<W;i+=20){ctx.fillStyle=(i/20)%2?'#fff':'#d8a43b';ctx.fillRect(i,fy,20,10);}}
+  const w=WINDS[windIdx];ctx.strokeStyle=w.col+'88';ctx.lineWidth=2;
+  pts.forEach(p=>{p.x=(p.x+w.dx*6+W)%W;p.y=(p.y+(w.dy||1)*5+H)%H;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+w.dx*p.l,p.y+w.dy*p.l);ctx.stroke();});
+  const oy=380-(opp.dist-player.dist)*3.1;if(oy>-40&&oy<H+40)drawBoard(opp.x,oy,15,false);
+  drawBoard(player.x,380,player.sail,true);
+  // Compass
+  ctx.save();ctx.translate(W-42,44);ctx.fillStyle='rgba(5,9,20,.82)';ctx.beginPath();ctx.arc(0,0,26,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=w.col;ctx.lineWidth=2.5;ctx.stroke();ctx.rotate(Math.atan2(w.dy,w.dx));ctx.fillStyle=w.col;
+  ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-9,-7);ctx.lineTo(-4,0);ctx.lineTo(-9,7);ctx.closePath();ctx.fill();ctx.restore();
+  // Progress Bar
+  ctx.fillStyle='rgba(255,255,255,.15)';ctx.fillRect(12,70,8,360);
+  ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(16,430-Math.min(1,opp.dist/FINISH)*360,5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#d8a43b';ctx.beginPath();ctx.arc(16,430-Math.min(1,player.dist/FINISH)*360,6,0,Math.PI*2);ctx.fill();
+}
+let lt=performance.now();(function loop(n){const dt=Math.min(.05,(n-lt)/1000);lt=n;update(dt);draw();requestAnimationFrame(loop);})(lt);
+</script>
+</body>
+</html>
